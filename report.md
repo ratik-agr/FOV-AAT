@@ -332,29 +332,31 @@ lowering lowers `V_t` as `V_DS` rises), body effect, and `V_OL ≠ 0` / `V_OH �
 Level-1 includes none of these degradations, so its transfer curves are **steep and
 near-ideal** and the noise margins are **optimistic by roughly a factor of 2**.
 
-### 10.4 NAND3 switching threshold — β-ratio theory confirms the measurement
+### 10.4 NAND3 switching threshold — β-ratio estimate vs. measurement
 
-The one place where theory and measurement agree to three significant figures is the
-switching (50 %) voltage of the `xdec.n1` NAND gate.
+Measured switching (50 %) voltage of the `xdec.n1` NAND gate:
+`V_sp = (V_IL + V_IH)/2 = (463.9 + 499.9)/2 = 481.9 mV`.
 
-Measured: `V_sp = (V_IL + V_IH)/2 = (463.9 + 499.9)/2 = 481.9 mV`.
-
-β-ratio prediction, using `β = KP · W / L`:
+For the DC sweep in Section 8 (`EN = 1`, `A1 = 0`, sweeping `A0`), only the `A0`
+inputs switch, so only **one** PMOS (`Mpc`) is active, while the pull-down path is a
+**series stack** of three NMOS transistors whose effective `β_n` is one-third of a single
+device (`β = KP · W / L`):
 
 ```
-β_p (3 PMOS parallel) = 3 × (40U × 180/45)  = 480U
-β_n (3 NMOS series)   = 3 × (120U × 270/45) = 2160U
-β_n/β_p = 4.5  →  √(β_n/β_p) = 2.121
+β_p (1 active PMOS)    = 40U × 180/45        = 160U
+β_n (3 NMOS in series) = (120U × 270/45) / 3 = 240U
+β_n/β_p = 1.5  →  √(β_n/β_p) = 1.225
 V_sp ≈ V_Tn + (V_DD − V_Tn − |V_Tp|) / (1 + √(β_n/β_p))
-     = 0.45 + (1 − 0.45 − 0.45) / 3.121
-     = 0.482 V = 482 mV
+     = 0.45 + (1 − 0.45 − 0.45) / 2.225
+     ≈ 0.495 V = 495 mV
 ```
 
-Predicted **482 mV** vs. measured **481.9 mV** — a 0.1 mV (0.02 %) match. Because
-`β_n > β_p`, the stronger NMOS stack pulls the switching point below `V_DD/2`, exactly as
-observed. The inverter path corroborates this: its midpoint is `(480.2 + 509.8)/2 = 495.0 mV
-= V_DD/2` exactly, as expected when `β_n ≈ β_p`. The agreement validates both the
-transistor sizing and the DC solver.
+Predicted **~495 mV** vs. measured **481.9 mV** — the measured threshold is about
+**13 mV lower** than the simple β-ratio formula predicts. (Note: `β_n > β_p` still pulls
+the switching point slightly below `V_DD/2`, and the `Y0` path midpoint is
+`(480.2 + 509.8)/2 = 495.0 mV`.) One plausible reason for the ~13 mV discrepancy is the
+**body effect** in the series NMOS stack (`V_SB > 0` on the upper devices), though this is
+an unverified hypothesis.
 
 ### 10.5 Numerical residuals (not physical effects)
 
@@ -375,7 +377,7 @@ transistor sizing and the DC solver.
 | `P_avg` | 62.09 nW | dynamic + gate leakage | model has 0 leakage; value is a lower bound |
 | faulty `P_avg` | 54.54 nW (−12 %) | Y3 inverter stops switching | physically correct |
 | `NM_L`/`NM_H` | 480/490 mV | real ≈ 150–300 mV | model near theoretical max (500 mV); optimistic |
-| NAND `V_sp` | 481.9 mV | 482 mV (β-ratio) | 0.02 % match — validates sizing & solver |
+| NAND `V_sp` | 481.9 mV | ~495 mV (β-ratio) | ~13 mV lower (unverified: possible body effect in series stack) |
 | `tt_off` | 7.66 nV | 0 V | numerical / `LAMBDA` residual |
 | Δ`t_pd` (faulty) | +0.069 ps | 0 ps | solver noise (< timestep) |
 
